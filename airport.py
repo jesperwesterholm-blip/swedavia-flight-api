@@ -309,7 +309,11 @@ def _print_flight(flight: dict, index: int, home_airport: str | None = None, is_
         from_str = f"{city}, {country}"
         to_str = f"{home_airport} ({AIRPORTS.get(home_airport, 'Lokal')})" if home_airport else "Lokal flygplats"
 
-    print(f"\n[{index}] » {fid} | {airline_name} ({airline_iata})")
+    codeshares = flight.get("codeShareData") or []
+    cs_str = f" (även {", ".join(codeshares)})" if codeshares else ""
+
+    print(f"\n[{index}] FLYG {fid} | {airline_name} ({airline_iata})")
+    print(f"  Flygnummer : {fid}{cs_str}")
     print(f"  Från       : {from_str}")
     print(f"  Till       : {to_str}")
     print(f"  Tidtabell  : {sched_str}")
@@ -519,7 +523,8 @@ def option_search_flight():
             op_iata = f.get("airlineOperator", {}).get("iata", "").upper()
             op_name = f.get("airlineOperator", {}).get("name", "").upper()
             dest = (f.get("arrivalAirportSwedish") or f.get("arrivalAirportEnglish") or "").upper()
-            if flight_id in fid or flight_id == op_iata or flight_id in op_name or flight_id in dest:
+            cs_list = [c.upper() for c in (f.get("codeShareData") or [])]
+            if flight_id in fid or flight_id == op_iata or flight_id in op_name or flight_id in dest or any(flight_id in c for c in cs_list):
                 matched.append((f, True))
 
     # Sök bland ankomster
@@ -530,7 +535,8 @@ def option_search_flight():
             op_iata = f.get("airlineOperator", {}).get("iata", "").upper()
             op_name = f.get("airlineOperator", {}).get("name", "").upper()
             orig = (f.get("departureAirportSwedish") or f.get("departureAirportEnglish") or "").upper()
-            if flight_id in fid or flight_id == op_iata or flight_id in op_name or flight_id in orig:
+            cs_list = [c.upper() for c in (f.get("codeShareData") or [])]
+            if flight_id in fid or flight_id == op_iata or flight_id in op_name or flight_id in orig or any(flight_id in c for c in cs_list):
                 matched.append((f, False))
 
     if not matched:
